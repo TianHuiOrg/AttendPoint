@@ -113,6 +113,25 @@ test('單機版', { skip: SKIP }, async (t) => {
     assert.deepEqual(await cardPoints(page, '王小明'), { honor: 15, balance: 5, attend: 1 });
   });
 
+  await t.test('深色模式：手動切換，重新開啟後保持；班別自訂圖示照樣顯示', async () => {
+    const mode = () => page.evaluate(() => document.documentElement.getAttribute('data-mode'));
+    const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const light = await bg();
+    await page.click('#themeModeBtn');
+    assert.equal(await mode(), 'dark');
+    // 背景顏色有轉場動畫：等它換好
+    await page.waitForFunction((c) => getComputedStyle(document.body).backgroundColor !== c, light);
+    assert.equal(await page.locator('#themeModeBtn').getAttribute('title'), '切換為亮色模式');
+    await page.reload();
+    await page.waitForFunction(() => window.App && App.s.data.students.length === 2);
+    assert.equal(await mode(), 'dark', '重新開啟後保持深色');
+    await page.click('#themeModeBtn');
+    assert.equal(await mode(), 'light');
+    // 班別設定的圖示（例如 📚）顯示在班別按鈕上
+    const icon = await page.evaluate(() => App.cls().icon);
+    if (icon) assert.ok((await page.locator('#classBar .class-chip.active').innerText()).includes(icon));
+  });
+
   await t.test('名字裡的 HTML 只當文字顯示，不會執行', async () => {
     await tab(page, 'roster');
     await page.click('#view .toolbar [data-action="edit-student"]');

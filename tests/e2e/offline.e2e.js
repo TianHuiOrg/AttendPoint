@@ -95,6 +95,13 @@ test('雲端版離線操作', { skip: SKIP }, async (t) => {
     assert.equal(accepted, false);
     await tab(page, 'checkin');
     assert.equal(await page.locator('#view [data-action="checkin"]').first().evaluate((el) => el.classList.contains('needs-net')), false);
+    // 深色模式只是這支手機的顯示設定，離線時也能切換
+    assert.equal(await page.locator('#themeModeBtn').evaluate((el) => el.classList.contains('needs-net')), false);
+    const mode = () => page.evaluate(() => document.documentElement.getAttribute('data-mode'));
+    const before = await mode();
+    await page.click('#themeModeBtn');
+    assert.notEqual(await mode(), before);
+    await page.click('#themeModeBtn');
   });
 
   await t.test('離線重新整理：網頁、名冊、分數、已報到與未上傳操作都還在', async () => {

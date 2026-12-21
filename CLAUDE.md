@@ -49,6 +49,7 @@
 - 6-15：自動更新後台（GitHub Actions 以 Apps Script API 上傳、建立版本、更新現有部署作業；Secret 未設定時略過）。
   - 還沒設定 Secret 時，雲端工作階段也能直接更新後台：給使用者 clasp 的 OAuth 授權網址（`redirect_uri=http://localhost:8888`，權限只要 `script.projects`、`script.deployments`），使用者按「允許」後貼回 `localhost:8888/?code=…` 的網址，換成 refresh token 存在暫存區（不可進 repo），再以 `CLASPRC_JSON`／`GAS_SCRIPT_ID`／`GAS_DEPLOYMENT_ID`（部署作業 ID 就在 `src/config.js` 的網址裡）環境變數執行 `node scripts/deploy-gas.js`。版本比對與發布後的確認都用 Apps Script API（雲端環境連不到 `script.google.com` 也沒關係）。指令碼 ID 請使用者提供，不寫進 repo。
 - 6-31：離線操作（`docs/offline.md`）：Service Worker 快取網頁；最後讀到的資料（`attendpoint_cache`）與未上傳的加減分類操作（`attendpoint_outbox`）存在手機；送不出去或等超過 8 秒自動離線暫存，右上角 ⛰️ 山上模式直接暫存；恢復連線每 30 筆合併上傳；操作帶 `clientId`，後台記在 `APPLIED_OPS` 屬性避免重送重複記分；被退回的項目列出明細（`attendpoint_conflicts`）；登入過期時保留、重新登入後上傳；離線時需要後台的按鈕停用。`npm run gas-sim` 的模擬後台會存到 localStorage（`__gas_sim`），`window.__simOffline`／`__simDelay` 可模擬斷線與慢速；e2e 見 `tests/e2e/offline.e2e.js`。
+- 6-32：介面改版（取自 `agy-ui` 分支）：表情符號改為內嵌線條圖示（`App.ico`）、深色模式（右上角切換，`App.prefs.themeMode`，預設跟隨手機；`:root[data-mode]`）、不再載入 Google 字型；取代 6-29 青瓷紙墨風格。合併時修正：離線時可切換深色模式（`OFFLINE_ACTIONS` 加 `toggle-theme`）、班別與禮品的自訂圖示照樣顯示、手機上標題最多兩行。
 - 6-11：連續操作合併送出（`apiApplyBatch`，後台只讀寫試算表一次），還沒同步完成時關閉網頁先提醒。
 - 尚未部署到真正的 Google Apps Script 實測（階段 4 其餘測試、階段 5 GitHub 門面與部署、階段 6 佛堂試行）。
 - 根目錄 `AttendPoint.html` 是 v2 舊版，`tests/migrate-v2.test.js` 用它當移轉測試資料。
