@@ -7,7 +7,7 @@
 
   App.views.board = {
     order: 2,
-    icon: '🏆',
+    icon: App.ico('trophy'),
     label: '榮譽榜',
     render: function () {
       const cls = App.cls();
@@ -25,18 +25,18 @@
       let lastRank = 0;
 
       return html`
-        ${teams.length ? html`<div class="section-title"><h2>🚩 小隊競賽（平均榮譽分）</h2></div>
+        ${teams.length ? html`<div class="section-title"><h2>${App.ico('trophy')} 小隊競賽（平均榮譽分）</h2></div>
         <div class="card card-pad stack">
           ${teams.map(function (t, i) {
             return html`
               <div>
-                <div class="spread"><b>${i === 0 && t.avg > 0 ? '🥇 ' : ''}${t.name}</b><span class="num"><b>${t.avg}</b> <span class="faint">分・${t.count} 人・總分 ${t.sum}</span></span></div>
+                <div class="spread"><b>${i === 0 && t.avg > 0 ? App.ico('crown') : ''} ${t.name}</b><span class="num"><b>${t.avg}</b> <span class="faint">分・${t.count} 人・總分 ${t.sum}</span></span></div>
                 <div class="bar"><i style="width:${Math.round((t.avg / maxAvg) * 100)}%"></i></div>
               </div>`;
           })}
         </div>` : ''}
 
-        <div class="section-title"><h2>🏅 個人榮譽榜</h2><span class="faint">榮譽總分不因兌換而減少</span></div>
+        <div class="section-title"><h2>${App.ico('award')} 個人榮譽榜</h2><span class="faint">榮譽總分不因兌換而減少</span></div>
         <div class="card list">
           ${students.length ? students.map(function (s, i) {
             const t = totals[s.id];
@@ -47,7 +47,7 @@
                 <span class="rank-num rank-${lastRank}">${lastRank}</span>
                 <div class="grow">
                   <b class="board-name">${s.name}</b> <span class="faint">${App.teamName(s)}</span>
-                  <div><span class="chip ${rank.cls}">${rank.title}</span> <span class="faint">出席 ${t.sessionIds.length} 堂</span></div>
+                  <div><span class="chip ${rank.cls}">${App.ico(rank.icon)} ${rank.title}</span> <span class="faint">出席 ${t.sessionIds.length} 堂</span></div>
                 </div>
                 <div class="num" style="text-align:right"><b class="board-score">${t.honor}</b><div class="faint">可用 ${t.balance}</div></div>
               </div>`;
@@ -60,27 +60,27 @@
 
   App.views.gifts = {
     order: 3,
-    icon: '🎁',
+    icon: App.ico('gift'),
     label: '好禮兌換',
     render: function () {
       const gifts = App.gifts().slice().sort(function (a, b) { return a.cost - b.cost; });
       return html`
         <div class="section-title">
-          <h2>🎁 禮品目錄</h2>
-          ${App.can({ type: 'gift.create' }) ? html`<button type="button" class="btn btn-sm" data-action="edit-gift">＋ 新增禮品</button>` : ''}
+          <h2>${App.ico('gift')} 禮品目錄</h2>
+          ${App.can({ type: 'gift.create' }) ? html`<button type="button" class="btn btn-sm" data-action="edit-gift">${App.ico('plus')} 新增禮品</button>` : ''}
         </div>
         <p class="faint" style="margin-top:0">兌換只扣「可用點數」，「榮譽總分」不會減少。</p>
         ${gifts.length ? html`<div class="gift-grid">${gifts.map(function (g) {
           return html`
             <div class="card gift">
-              <div class="spread"><span class="icon">${g.icon || '🎁'}</span><span class="cost num">${g.cost} 點</span></div>
+              <div class="spread"><span class="icon">${App.ico('gift')}</span><span class="cost num">${g.cost} 點</span></div>
               <b>${g.name}</b>
               ${g.desc ? html`<span class="faint">${g.desc}</span>` : ''}
               ${App.isStaff() ? html`
                 <div class="btn-row">
                   <button type="button" class="btn btn-gift btn-sm grow" data-action="redeem-pick" data-id="${g.id}">兌換</button>
-                  <button type="button" class="btn btn-sm" data-action="edit-gift" data-id="${g.id}">✏️</button>
-                  ${App.can({ type: 'gift.delete', id: g.id }) ? html`<button type="button" class="btn btn-sm" data-action="delete-gift" data-id="${g.id}">🗑️</button>` : ''}
+                  <button type="button" class="btn btn-sm" data-action="edit-gift" data-id="${g.id}" aria-label="編輯">${App.ico('edit')}</button>
+                  ${App.can({ type: 'gift.delete', id: g.id }) ? html`<button type="button" class="btn btn-sm" data-action="delete-gift" data-id="${g.id}" aria-label="刪除">${App.ico('trash')}</button>` : ''}
                 </div>` : ''}
             </div>`;
         })}</div>` : html`<div class="card empty">還沒有禮品</div>`}`;

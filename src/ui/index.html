@@ -6,9 +6,6 @@
   <meta name="attendpoint-version" content="@VERSION@" />
   <title>佛堂點名加分系統</title>
   <link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🪷%3C/text%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" />
   <!-- @styles -->
 </head>
 <body>
@@ -17,17 +14,28 @@
       <div class="topbar-inner">
         <div class="brand">
           <img id="brandLogo" class="brand-logo" alt="" hidden />
-          <span id="brandMark" class="brand-mark" aria-hidden="true">🪷</span>
+          <span id="brandMark" class="brand-mark" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          </span>
           <div class="brand-text">
             <h1 id="templeTitle">佛堂點名加分系統</h1>
             <span id="yearLabel" class="chip chip-soft"></span>
           </div>
         </div>
         <div class="topbar-actions">
-          <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-mountain" id="mountainBtn" title="山上模式：不連線，點名加分先存在手機" aria-pressed="false" hidden>⛰️</button>
-          <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-sound" id="soundBtn" title="音效">🔊</button>
-          <button type="button" class="btn btn-ghost" data-action="refresh" title="重新整理">↻</button>
-          <button type="button" class="btn" data-action="open-login" id="userBtn">🔒 壇務登入</button>
+          <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-mountain" id="mountainBtn" title="山上模式：不連線，點名加分先存在手機" aria-pressed="false" hidden>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-theme" id="themeModeBtn" title="切換深色／亮色模式">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-sound" id="soundBtn" title="音效">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon" data-action="refresh" title="重新整理">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+          <button type="button" class="btn" data-action="open-login" id="userBtn">登入</button>
         </div>
       </div>
       <div id="modeBanner" class="mode-banner"></div>
