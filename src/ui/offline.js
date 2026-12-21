@@ -33,7 +33,7 @@
    * 其他按鈕（新增學員、班別、改設定、撤銷、登入…）需要後台，離線時停用並提示「需要網路」。
    */
   const OFFLINE_ACTIONS = [
-    'switch-class', 'switch-tab', 'team-filter', 'status-filter', 'toggle-sound', 'toggle-mountain', 'refresh',
+    'switch-class', 'switch-tab', 'team-filter', 'status-filter', 'toggle-sound', 'toggle-theme', 'toggle-mountain', 'refresh',
     'open-login', 'logout', 'checkin', 'award-rule', 'award-custom', 'staff-duty', 'open-student', 'open-batch',
     'redeem-pick', 'redeem', 'manage-section', 'owner-section', 'export-roster', 'export-logs', 'export-staff',
     'download-template', 'flush-outbox', 'show-conflicts', 'clear-conflicts'

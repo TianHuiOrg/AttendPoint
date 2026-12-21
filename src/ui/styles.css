@@ -351,7 +351,10 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .brand-logo { width: 32px; height: 32px; }
   .brand-mark { width: 32px; height: 32px; }
   .brand { flex: 1; }
-  .brand-text h1 { font-size: 15.5px; max-width: 40vw; }
+  .brand-text h1 { font-size: 15px; max-width: none; white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
+  .topbar-inner { gap: 4px; padding: 8px 12px; }
+  .topbar-actions { gap: 0; }
+  .topbar .btn-icon { padding: 6px; }
   #userBtn .label-long { display: none; }
 }
 

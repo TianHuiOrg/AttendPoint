@@ -675,7 +675,7 @@
       const count = App.students(c.id).length;
       return App.html`
         <button type="button" class="class-chip ${c.id === App.s.classId ? 'active' : ''}" data-action="switch-class" data-id="${c.id}" data-theme="${c.themeColor}">
-          <span>${c.name}</span>
+          <span>${c.icon ? c.icon + ' ' : ''}${c.name}</span>
           <small>${count}</small>
         </button>`;
     }));

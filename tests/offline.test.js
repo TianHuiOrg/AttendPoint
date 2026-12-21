@@ -40,7 +40,7 @@ test('只有加減分類操作可以離線暫存', () => {
 });
 
 test('離線時可以用的按鈕：點名加分、切換畫面；新增、設定、撤銷、下載備份需要網路', () => {
-  for (const a of ['checkin', 'award-rule', 'award-custom', 'staff-duty', 'redeem', 'open-batch', 'switch-class', 'flush-outbox', 'export-roster']) {
+  for (const a of ['toggle-theme', 'toggle-sound', 'toggle-mountain', 'checkin', 'award-rule', 'award-custom', 'staff-duty', 'redeem', 'open-batch', 'switch-class', 'flush-outbox', 'export-roster']) {
     assert.equal(Off.allowedOffline(a), true, a);
   }
   for (const a of ['new-class', 'edit-student', 'new-user', 'save-meta', 'undo', 'download-backup', 'import-students', 'edit-session', 'change-my-pin']) {

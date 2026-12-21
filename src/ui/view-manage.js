@@ -46,7 +46,7 @@
           return html`
             <div class="card card-pad stack" data-theme="${c.themeColor}">
               <div class="spread">
-                <div><b style="font-size:17px">${c.name}</b> <span class="chip chip-theme">學號 ${c.idPrefix}01…</span></div>
+                <div><b style="font-size:17px">${c.icon ? c.icon + ' ' : ''}${c.name}</b> <span class="chip chip-theme">學號 ${c.idPrefix}01…</span></div>
                 <div class="btn-row">
                   <button type="button" class="btn btn-sm" data-action="edit-class" data-id="${c.id}">${App.ico('edit')} 編輯</button>
                   ${App.can({ type: 'class.delete', id: c.id }) ? html`<button type="button" class="btn btn-sm" data-action="delete-class" data-id="${c.id}" aria-label="刪除">${App.ico('trash')}</button>` : ''}

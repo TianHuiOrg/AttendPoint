@@ -73,7 +73,7 @@
         ${gifts.length ? html`<div class="gift-grid">${gifts.map(function (g) {
           return html`
             <div class="card gift">
-              <div class="spread"><span class="icon">${App.ico('gift')}</span><span class="cost num">${g.cost} 點</span></div>
+              <div class="spread"><span class="icon">${g.icon || App.ico('gift')}</span><span class="cost num">${g.cost} 點</span></div>
               <b>${g.name}</b>
               ${g.desc ? html`<span class="faint">${g.desc}</span>` : ''}
               ${App.isStaff() ? html`
