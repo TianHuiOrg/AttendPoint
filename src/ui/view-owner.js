@@ -31,13 +31,13 @@
   };
 
   const html = App.html;
-  const SECTIONS = [['users', '🔑 帳號管理'], ['trash', '🗑️ 回收區'], ['system', '🛠️ 系統與備份']];
+  const SECTIONS = [['users', '帳號管理'], ['trash', '回收區'], ['system', '系統與備份']];
   App.s.ownerSection = 'users';
   let usersCache = null;
 
   App.views.owner = {
     order: 6,
-    icon: '👑',
+    icon: App.ico('shield'),
     label: '擁有者',
     minRole: 'owner',
     needsClass: false,

@@ -29,7 +29,7 @@
           <div>${showStudent && student ? html`<b>${student.name}</b>・` : ''}${log.reason} ${pts}</div>
           <div class="faint">${log.at.slice(5, 16).replace('T', ' ')}・${TYPE_LABEL[log.type] || log.type}${log.operatorName ? html`・${log.operatorName}` : ''}</div>
         </div>
-        ${canUndo ? html`<button type="button" class="btn btn-sm" data-action="undo" data-log="${log.id}">↩️ 撤銷</button>` : ''}
+        ${canUndo ? html`<button type="button" class="btn btn-sm" data-action="undo" data-log="${log.id}">${App.ico('undo')} 撤銷</button>` : ''}
       </div>`;
   };
 
@@ -53,13 +53,13 @@
     const present = list.filter(function (p) { return duty.indexOf(p.id) !== -1; }).length;
     return html`
       <div class="card card-pad stack" data-staff-duty style="margin-bottom:12px">
-        <div class="spread"><b>🙋 服務人員點名</b><span class="faint num">${present} / ${list.length} 到</span></div>
+        <div class="spread"><b>${App.ico('users')} 服務人員點名</b><span class="faint num">${present} / ${list.length} 到</span></div>
         ${list.length
           ? html`<div class="pills">${list.map(function (p) {
               const on = duty.indexOf(p.id) !== -1;
-              return html`<button type="button" class="pill ${on ? 'active' : ''}" data-action="staff-duty" data-id="${p.id}" aria-pressed="${on ? 'true' : 'false'}">${on ? '✅ ' : ''}${p.name}</button>`;
+              return html`<button type="button" class="pill ${on ? 'active' : ''}" data-action="staff-duty" data-id="${p.id}" aria-pressed="${on ? 'true' : 'false'}">${on ? App.ico('checkSimple') : ''}${p.name}</button>`;
             })}</div>`
-          : html`<span class="faint">還沒有服務人員，請到「⚙️ 班務管理 → 🙋 服務人員」新增，支援班別勾選「${cls.name}」。</span>`}
+          : html`<span class="faint">還沒有服務人員，請到「班務管理 → 服務人員」新增，支援班別勾選「${cls.name}」。</span>`}
       </div>`;
   }
 
@@ -74,7 +74,7 @@
             <div class="name" data-action="open-student" data-id="${s.id}">${s.name}</div>
             <div class="row"><span class="id">${s.id}</span>${App.teamName(s) ? html`<span class="chip chip-theme">${App.teamName(s)}</span>` : ''}</div>
           </div>
-          <span class="chip ${rank.cls}">${rank.title}</span>
+          <span class="chip ${rank.cls}">${App.ico(rank.icon)} ${rank.title}</span>
         </div>
         <div class="points">
           <div><b class="num">${t.honor}</b><span>榮譽總分</span></div>
@@ -84,17 +84,17 @@
         ${App.isStaff()
           ? html`<div class="card-actions">
               ${checked
-                ? html`<button type="button" class="btn btn-soft" disabled>✅ 已報到</button>`
-                : html`<button type="button" class="btn btn-ok" data-action="checkin" data-id="${s.id}">⏰ 報到</button>`}
-              <button type="button" class="btn btn-soft" data-action="open-student" data-id="${s.id}">＋ 加減分</button>
+                ? html`<button type="button" class="btn btn-soft btn-checked" disabled>${App.ico('checkSimple')} 已報到</button>`
+                : html`<button type="button" class="btn btn-ok" data-action="checkin" data-id="${s.id}">${App.ico('checkSimple')} 報到</button>`}
+              <button type="button" class="btn btn-soft" data-action="open-student" data-id="${s.id}">${App.ico('plus')} 加減分</button>
             </div>`
-          : checked ? html`<span class="chip chip-ok">✅ 本堂已報到</span>` : ''}
+          : checked ? html`<span class="chip chip-ok">${App.ico('checkSimple')} 本堂已報到</span>` : ''}
       </div>`;
   }
 
   App.views.checkin = {
     order: 1,
-    icon: '✅',
+    icon: App.ico('check'),
     label: function () { return App.isStaff() ? '點名加分' : '出席'; },
     render: function () {
       const cls = App.cls();
@@ -120,8 +120,11 @@
         ${App.isStaff() ? staffDutyCard(cls, session) : ''}
 
         <div class="toolbar">
-          <input class="input" type="search" placeholder="🔍 搜尋姓名或學號" value="${App.s.search}" data-input="search" />
-          ${App.isStaff() ? html`<button type="button" class="btn" data-action="open-batch">👥 ${cls.teams.length ? '小隊／全體' : '全體'}加減分</button>` : ''}
+          <div class="search-wrap">
+            ${App.ico('search')}
+            <input class="input" type="search" placeholder="搜尋姓名或學號" value="${App.s.search}" data-input="search" />
+          </div>
+          ${App.isStaff() ? html`<button type="button" class="btn" data-action="open-batch">${App.ico('users')} ${cls.teams.length ? '小隊／全體' : '全體'}加減分</button>` : ''}
         </div>
         <div class="toolbar">
           ${cls.teams.length ? html`<div class="pills">
@@ -139,10 +142,10 @@
 
         ${list.length
           ? html`<div class="student-grid" id="studentGrid">${list.map(function (s) { return studentCard(s, session); })}</div>`
-          : html`<div class="card empty"><span class="big">🙏</span>${all.length ? '沒有符合條件的學員' : '這個班還沒有學員'}
+          : html`<div class="card empty"><span class="big">${App.ico('users', 'ico-lg')}</span>${all.length ? '沒有符合條件的學員' : '這個班還沒有學員'}
               ${!all.length && App.isStaff() ? html`<p><button type="button" class="btn btn-primary" data-action="switch-tab" data-tab="roster">前往名冊新增學員</button></p>` : ''}</div>`}
 
-        <div class="section-title"><h2>📋 本堂紀錄</h2><span class="faint">${session ? App.dateLabel(session.date) : ''}</span></div>
+        <div class="section-title"><h2>${App.ico('list')} 本堂紀錄</h2><span class="faint">${session ? App.dateLabel(session.date) : ''}</span></div>
         <div class="card list">
           ${sessionLogs.length
             ? sessionLogs.slice(0, 50).map(function (l) { return App.logItem(l, reversed, true); })

@@ -5,13 +5,13 @@
 
   const THEMES = [['amber', '琥珀'], ['emerald', '翠綠'], ['sky', '天藍'], ['rose', '玫瑰'], ['violet', '紫羅蘭'], ['stone', '石墨']];
   const ROLES = AttendStore.STAFF_ROLES;
-  const SECTIONS = [['classes', '🏫 班別設定'], ['sessions', '🗓️ 課次與執勤'], ['staff', '🙋 服務人員']];
+  const SECTIONS = [['classes', '班別設定'], ['sessions', '課次與執勤'], ['staff', '服務人員']];
 
   App.s.manageSection = 'classes';
 
   App.views.manage = {
     order: 5,
-    icon: '⚙️',
+    icon: App.ico('settings'),
     label: '班務管理',
     minRole: 'staff',
     needsClass: false,
@@ -40,19 +40,19 @@
   function renderClasses() {
     const classes = App.classes();
     return html`
-      <div class="toolbar"><button type="button" class="btn btn-primary" data-action="new-class">＋ 新增班別</button></div>
+      <div class="toolbar"><button type="button" class="btn btn-primary" data-action="new-class">${App.ico('plus')} 新增班別</button></div>
       <div class="stack">
         ${classes.map(function (c) {
           return html`
             <div class="card card-pad stack" data-theme="${c.themeColor}">
               <div class="spread">
-                <div><b style="font-size:17px">${c.icon} ${c.name}</b> <span class="chip chip-theme">學號 ${c.idPrefix}01…</span></div>
+                <div><b style="font-size:17px">${c.name}</b> <span class="chip chip-theme">學號 ${c.idPrefix}01…</span></div>
                 <div class="btn-row">
-                  <button type="button" class="btn btn-sm" data-action="edit-class" data-id="${c.id}">✏️ 編輯</button>
-                  ${App.can({ type: 'class.delete', id: c.id }) ? html`<button type="button" class="btn btn-sm" data-action="delete-class" data-id="${c.id}">🗑️</button>` : ''}
+                  <button type="button" class="btn btn-sm" data-action="edit-class" data-id="${c.id}">${App.ico('edit')} 編輯</button>
+                  ${App.can({ type: 'class.delete', id: c.id }) ? html`<button type="button" class="btn btn-sm" data-action="delete-class" data-id="${c.id}" aria-label="刪除">${App.ico('trash')}</button>` : ''}
                 </div>
               </div>
-              <div class="faint">🕘 ${scheduleText(c)}・👥 ${App.students(c.id).length} 位學員</div>
+              <div class="faint">${App.ico('calendar')} ${scheduleText(c)}・${App.ico('users')} ${App.students(c.id).length} 位學員</div>
               <div class="row">${c.teams.length ? c.teams.map(function (t) { return html`<span class="chip">${t.name}</span>`; }) : html`<span class="faint">不分小隊</span>`}</div>
               <div class="row">
                 ${c.addRules.map(function (r) { return html`<span class="chip chip-ok">${r.icon} ${r.label} +${r.points}${r.isCheckin ? '（報到）' : ''}</span>`; })}

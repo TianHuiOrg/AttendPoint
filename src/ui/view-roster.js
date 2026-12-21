@@ -5,7 +5,7 @@
 
   App.views.roster = {
     order: 4,
-    icon: '📇',
+    icon: App.ico('users'),
     label: '學員名冊',
     minRole: 'staff',
     render: function () {
@@ -14,10 +14,10 @@
       const students = App.students(cls.id).slice().sort(function (a, b) { return a.id.localeCompare(b.id); });
       return html`
         <div class="toolbar">
-          <button type="button" class="btn btn-primary" data-action="edit-student">＋ 新增學員</button>
-          <button type="button" class="btn" data-action="import-students">📥 批次匯入</button>
-          <button type="button" class="btn" data-action="export-roster">📤 匯出名冊 CSV</button>
-          <button type="button" class="btn" data-action="export-logs">📤 匯出流水帳 CSV</button>
+          <button type="button" class="btn btn-primary" data-action="edit-student">${App.ico('plus')} 新增學員</button>
+          <button type="button" class="btn" data-action="import-students">${App.ico('upload')} 批次匯入</button>
+          <button type="button" class="btn" data-action="export-roster">${App.ico('download')} 匯出名冊 CSV</button>
+          <button type="button" class="btn" data-action="export-logs">${App.ico('download')} 匯出流水帳 CSV</button>
         </div>
         <div class="card table-wrap">
           <table class="table">
@@ -35,8 +35,8 @@
                     <td class="num">${t.sessionIds.length}</td>
                     <td class="faint" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${s.note}</td>
                     <td>
-                      <button type="button" class="btn btn-sm" data-action="edit-student" data-id="${s.id}">✏️ 編輯</button>
-                      ${App.can({ type: 'student.delete', id: s.id }) ? html`<button type="button" class="btn btn-sm" data-action="delete-student" data-id="${s.id}">🗑️</button>` : ''}
+                      <button type="button" class="btn btn-sm" data-action="edit-student" data-id="${s.id}">${App.ico('edit')} 編輯</button>
+                      ${App.can({ type: 'student.delete', id: s.id }) ? html`<button type="button" class="btn btn-sm" data-action="delete-student" data-id="${s.id}" aria-label="刪除">${App.ico('trash')}</button>` : ''}
                     </td>
                   </tr>`;
               })}

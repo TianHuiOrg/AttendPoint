@@ -5,6 +5,68 @@
   App.views = {}; // 分頁：{ label, icon, minRole, order, render() }
   App.actions = {}; // data-action 對應的處理函式 (el, event)
 
+  // Inline stroke SVG icon library (offline-safe, zero external CDN)
+  const ICONS = {
+    mountain: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+    mute: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    crown: '<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>',
+    check: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    checkSimple: '<path d="M20 6 9 17l-5-5"/>',
+    trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+    plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+    undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    edit: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+    sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
+    book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+    award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'
+  };
+
+  App.ico = function (name, cls) {
+    const body = ICONS[name] || '';
+    const c = cls ? 'ico ' + cls : 'ico';
+    return App.raw('<svg class="' + c + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>');
+  };
+
+  // Resolve and apply light/dark appearance mode ('auto' follows OS prefers-color-scheme)
+  function isDarkResolved() {
+    const mode = App.prefs && App.prefs.themeMode;
+    if (mode === 'dark') return true;
+    if (mode === 'light') return false;
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function applyThemeMode() {
+    const mode = App.prefs && App.prefs.themeMode;
+    if (mode === 'dark' || mode === 'light') document.documentElement.setAttribute('data-mode', mode);
+    else document.documentElement.removeAttribute('data-mode');
+  }
+
+  if (typeof window.matchMedia === 'function') {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) {
+      mq.addEventListener('change', function () {
+        if (!App.prefs.themeMode || App.prefs.themeMode === 'auto') renderHeader();
+      });
+    }
+  }
+
   App.s = {
     backend: null,
     user: null,
@@ -58,10 +120,10 @@
 
   /** 榮譽稱號（沿用 v2） */
   App.rank = function (honor) {
-    if (honor >= 300) return { title: '👑 智慧小狀元', cls: 'chip-gift' };
-    if (honor >= 200) return { title: '🏅 讀經小舉人', cls: 'chip-ok' };
-    if (honor >= 100) return { title: '📜 勤學小秀才', cls: 'chip-theme' };
-    return { title: '🌱 初學小書僮', cls: '' };
+    if (honor >= 300) return { title: '智慧小狀元', icon: 'crown', cls: 'chip-gift' };
+    if (honor >= 200) return { title: '讀經小舉人', icon: 'award', cls: 'chip-ok' };
+    if (honor >= 100) return { title: '勤學小秀才', icon: 'book', cls: 'chip-theme' };
+    return { title: '初學小書僮', icon: 'sprout', cls: '' };
   };
 
   // ---------- 操作佇列 ----------
@@ -526,23 +588,32 @@
   // ---------- 外框 ----------
 
   function renderHeader() {
+    applyThemeMode();
     const meta = App.s.data.meta || {};
     App.$('#templeTitle').textContent = meta.templeTitle || '佛堂點名加分系統';
     document.title = meta.templeTitle || '佛堂點名加分系統';
     const year = App.$('#yearLabel');
     year.textContent = meta.yearLabel || '';
     year.hidden = !meta.yearLabel;
-    App.$('#soundBtn').textContent = App.prefs.sound ? '🔊' : '🔇';
+    App.setHtml('#soundBtn', App.ico(App.prefs.sound ? 'volume' : 'mute'));
+    const themeBtn = App.$('#themeModeBtn');
+    if (themeBtn) {
+      const dark = isDarkResolved();
+      App.setHtml(themeBtn, App.ico(dark ? 'sun' : 'moon'));
+      themeBtn.title = dark ? '切換為亮色模式' : '切換為深色模式';
+    }
     const u = App.s.user;
-    App.setHtml('#userBtn', u
-      ? App.html`${u.role === 'owner' ? '👑' : '🙏'} ${u.name}<span class="label-long">・${u.roleLabel}</span>`
-      : App.html`🔒 <span class="label-long">壇務</span>登入`);
+    const userBtn = App.$('#userBtn');
+    userBtn.classList.toggle('logged-in', !!u);
+    App.setHtml(userBtn, u
+      ? App.html`${App.ico(u.role === 'owner' ? 'crown' : 'user')} ${u.name}<span class="label-long">・${u.roleLabel}</span>`
+      : App.html`${App.ico('lock')} <span class="label-long">壇務</span>登入`);
     const banner = [];
-    if (!u) banner.push('👀 訪客模式：只能查看，學員名字已遮蔽。服務人員請點右上角登入');
-    if (App.s.backend.mode === 'local') banner.push('💻 單機版：資料只存在這台電腦的瀏覽器');
-    if (App.s.backendOutdated) banner.unshift('⚠️ 後台程式需要更新：請擁有者依部署說明更新 Apps Script（npm run build → clasp push → 發布新版本）');
+    if (!u) banner.push('訪客模式：只能查看，學員名字已遮蔽。服務人員請點右上角登入');
+    if (App.s.backend.mode === 'local') banner.push('單機版：資料只存在這台電腦的瀏覽器');
+    if (App.s.backendOutdated) banner.unshift('後台程式需要更新：請擁有者依部署說明更新 Apps Script（npm run build → clasp push → 發布新版本）');
     App.$('#modeBanner').textContent = banner.join('　');
-    App.$('#syncStatus').textContent = App.isBusy() ? '⏳ 同步中（' + queue.filter(function (i) { return !i.deferred; }).length + '）…' : '';
+    App.$('#syncStatus').textContent = App.isBusy() ? '同步中（' + queue.filter(function (i) { return !i.deferred; }).length + '）…' : '';
     const mountain = App.$('#mountainBtn');
     mountain.hidden = !cloud();
     mountain.setAttribute('aria-pressed', App.prefs.mountain ? 'true' : 'false');
@@ -604,8 +675,8 @@
       const count = App.students(c.id).length;
       return App.html`
         <button type="button" class="class-chip ${c.id === App.s.classId ? 'active' : ''}" data-action="switch-class" data-id="${c.id}" data-theme="${c.themeColor}">
-          <span>${c.icon || '📚'}</span>
-          <span>${c.name}<br><small>${count} 位學員</small></span>
+          <span>${c.name}</span>
+          <small>${count}</small>
         </button>`;
     }));
   }
@@ -620,15 +691,19 @@
     const next = AttendStore.upcomingDates(cls, App.today(), 1)[0];
     const offDay = !session && regular && !AttendStore.scheduleSlotFor(cls, App.s.date);
     App.setHtml(bar, App.html`
-      <label class="faint" for="dateInput">上課日期</label>
-      <input id="dateInput" class="input" type="date" value="${App.s.date}" data-change="set-date" />
+      <div class="session-top">
+        <div class="session-date-group">
+          <label class="faint" for="dateInput">${App.ico('calendar')} 上課日期</label>
+          <input id="dateInput" class="input" type="date" value="${App.s.date}" data-change="set-date" />
+        </div>
+        ${App.isStaff() ? App.html`<button type="button" class="btn btn-sm" data-action="edit-session">${App.ico('edit')} ${session ? '編輯課次' : '建立課次'}</button>` : ''}
+      </div>
       <div class="session-info">
         ${session
           ? App.html`<b>${App.dateLabel(session.date)}</b> ${App.timeRange(session)} ${session.topic ? App.html`・${session.topic}` : ''}`
           : App.html`<span class="faint">${offDay ? '這天不是常態上課日；' : '這天還沒有課次，'}點名時會自動建立</span>`}
         ${regular ? App.html`<div class="faint">常態：${regular}${next ? App.html`・下次上課 ${App.dateLabel(next)}` : ''}</div>` : ''}
-      </div>
-      ${App.isStaff() ? App.html`<button type="button" class="btn btn-sm" data-action="edit-session">🗓️ ${session ? '編輯課次' : '建立課次'}</button>` : ''}`);
+      </div>`);
   }
 
   function renderTabs() {
@@ -645,11 +720,11 @@
   function renderEmpty() {
     App.setHtml('#view', App.html`
       <div class="card empty">
-        <span class="big">🪷</span>
+        <span class="big">${App.ico('book', 'ico-lg')}</span>
         <p>目前還沒有任何班別。</p>
         ${App.isStaff()
           ? App.html`<div class="btn-row" style="justify-content:center">
-              <button type="button" class="btn btn-primary" data-action="new-class">＋ 建立第一個班別</button>
+              <button type="button" class="btn btn-primary" data-action="new-class">${App.ico('plus')} 建立第一個班別</button>
               ${App.isOwner() && App.s.backend.mode === 'local' ? App.html`<button type="button" class="btn" data-action="load-sample">載入範例資料</button>` : ''}
             </div>`
           : App.html`<p class="faint">請服務人員登入後建立班別。</p>`}
@@ -715,11 +790,18 @@
       App.s.date = el.value;
       App.render();
     },
+    'toggle-theme': function () {
+      const next = isDarkResolved() ? 'light' : 'dark';
+      App.prefs.themeMode = next;
+      App.savePrefs();
+      renderHeader();
+      App.toast(next === 'dark' ? '已切換為深色模式' : '已切換為亮色模式');
+    },
     'toggle-sound': function () {
       App.prefs.sound = !App.prefs.sound;
       App.savePrefs();
       App.render();
-      App.toast(App.prefs.sound ? '🔊 音效開啟' : '🔇 已靜音');
+      App.toast(App.prefs.sound ? '音效開啟' : '已靜音');
     },
     refresh: function () { App.refresh(); },
     'toggle-mountain': function () {
