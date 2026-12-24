@@ -46,6 +46,7 @@ state
 | `start`、`end` | 起迄時間 `HH:MM`（可留空） |
 | `topic` | 課程主題 |
 | `dutyStaffIds[]` | 當日執勤服務人員 |
+| `leaveStudentIds[]` | 請假的學員（沒有這個欄位表示沒人請假；訪客看不到） |
 
 ### staff 服務人員
 
@@ -61,6 +62,16 @@ state
 ### 每堂出席（`computeSessionAttendance`）
 
 每堂課各自計算當天的應到人數：學員是上課那天在這個班的學員（依入班紀錄，回收區的從刪除那天起不算）；服務人員是上課那天已開始服務、還沒刪除，且支援這個班或跨班支援的服務人員（服務人員的支援班別沒有歷史紀錄，以目前的設定計算）。有報到或執勤的人一定算在應到人數內，出席率不會超過 100%。
+
+請假的人列在 `leaveStudents`，不算缺席（`absentStudents`），但仍算應到；`lateStudents` 是出席者中遲到的人。
+
+### 遲到、請假、連續出席與缺席關懷
+
+- **遲到**：`points.checkin` 給 `late: true`。算出席，但沒有報到規則的加分，紀錄上有 `late: true`，事由為「遲到報到」。
+- **請假**：`session.leave { studentId, date, on }`。可以事先標記；已報到的不能請假；請假後又報到會自動取消請假。
+- **連續出席**（`computeStreaks`）：遲到算出席；請假不加也不中斷；缺席中斷。徽章依最長連續堂數（`STREAK_BADGES`）：3 恆心、5 精進、10 不懈、20 圓滿，跨年度結算後重新累積。訪客看不到請假，所以後台先算好放在 `student.streak`。
+- **缺席關懷名單**（`computeCareList`）：從最近一堂往回數到上次出席為止，沒請假的達 2 堂，或連同請假共 3 堂。
+- 連續出席與關懷名單只算至少一人報到的課次（排好但停課的不算）、學員入班後的課；當天還沒報到的先不算缺席。
 
 ### gifts 禮品
 
@@ -83,7 +94,7 @@ state
 | 分類 | 操作 |
 |---|---|
 | 班別 | `class.create`、`class.update`、`class.delete`、`class.restore` |
-| 課次 | `session.save`、`session.ensure`、`session.generate`（依常態時間產生課表）、`session.duty`（服務人員點名：標記某人某天到或取消）、`session.delete` |
+| 課次 | `session.save`、`session.ensure`、`session.generate`（依常態時間產生課表）、`session.duty`（服務人員點名：標記某人某天到或取消）、`session.leave`（學員請假或取消）、`session.delete` |
 | 服務人員 | `staff.create`、`staff.update`、`staff.delete`、`staff.restore` |
 | 學員 | `student.create`、`student.import`（批次）、`student.update`、`student.delete`、`student.restore` |
 | 積分 | `points.checkin`、`points.award`、`points.batch`、`points.redeem`、`points.adjust`、`log.reverse` |
