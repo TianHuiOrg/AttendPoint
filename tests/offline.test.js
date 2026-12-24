@@ -31,7 +31,7 @@ function sample() {
 }
 
 test('只有加減分類操作可以離線暫存', () => {
-  assert.deepEqual(Off.OPTIMISTIC, ['points.checkin', 'points.award', 'points.batch', 'points.redeem', 'session.duty']);
+  assert.deepEqual(Off.OPTIMISTIC, ['points.checkin', 'points.award', 'points.batch', 'points.redeem', 'session.duty', 'session.leave']);
   assert.equal(Off.isOptimistic({ type: 'points.award' }), true);
   for (const type of ['student.create', 'class.create', 'meta.update', 'log.reverse', 'session.create']) {
     assert.equal(Off.isOptimistic({ type }), false, type);
@@ -40,7 +40,7 @@ test('只有加減分類操作可以離線暫存', () => {
 });
 
 test('離線時可以用的按鈕：點名加分、切換畫面；新增、設定、撤銷、下載備份需要網路', () => {
-  for (const a of ['toggle-theme', 'toggle-sound', 'toggle-mountain', 'checkin', 'award-rule', 'award-custom', 'staff-duty', 'redeem', 'open-batch', 'switch-class', 'flush-outbox', 'export-roster']) {
+  for (const a of ['checkin-late', 'student-leave', 'open-care', 'copy-care', 'toggle-theme', 'toggle-sound', 'toggle-mountain', 'checkin', 'award-rule', 'award-custom', 'staff-duty', 'redeem', 'open-batch', 'switch-class', 'flush-outbox', 'export-roster']) {
     assert.equal(Off.allowedOffline(a), true, a);
   }
   for (const a of ['new-class', 'edit-student', 'new-user', 'save-meta', 'undo', 'download-backup', 'import-students', 'edit-session', 'change-my-pin']) {
@@ -125,6 +125,9 @@ test('未上傳項目的說明文字', () => {
   const add = cls.addRules.find((r) => r.label === '背誦');
   const deduct = cls.deductRules[0];
   assert.equal(Off.describeOp(st, { type: 'points.checkin', studentId: sid, date }), '報到：王小明（11/24）');
+  assert.equal(Off.describeOp(st, { type: 'points.checkin', studentId: sid, date, late: true }), '遲到報到：王小明（11/24）');
+  assert.equal(Off.describeOp(st, { type: 'session.leave', studentId: sid, date, on: true }), '請假：王小明（11/24）');
+  assert.equal(Off.describeOp(st, { type: 'session.leave', studentId: sid, date, on: false }), '取消請假：王小明（11/24）');
   assert.equal(Off.describeOp(st, { type: 'points.award', studentId: sid, date, ruleId: add.id }), '加分 +5「背誦」：王小明（11/24）');
   assert.equal(Off.describeOp(st, { type: 'points.award', studentId: sid, date, ruleId: deduct.id }), '扣分 -2「遲到」：王小明（11/24）');
   assert.equal(Off.describeOp(st, { type: 'points.award', studentId: sid, date, points: 3, reason: '幫忙' }), '加分 +3「幫忙」：王小明（11/24）');

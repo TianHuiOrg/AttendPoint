@@ -189,11 +189,20 @@
     return computeTotals(state)[studentId] || { honor: 0, balance: 0, sessionIds: [] };
   }
 
-  function isCheckedIn(state, studentId, sessionId) {
+  /** 這堂課有效的報到紀錄（沒有報到或已撤銷時為 null）；log.late 為 true 表示遲到 */
+  function checkinLog(state, studentId, sessionId) {
     const reversed = reversedIds(state);
-    return state.logs.some(function (l) {
+    return state.logs.find(function (l) {
       return l.type === 'checkin' && l.studentId === studentId && l.sessionId === sessionId && !reversed.has(l.id);
-    });
+    }) || null;
+  }
+
+  function isCheckedIn(state, studentId, sessionId) {
+    return !!checkinLog(state, studentId, sessionId);
+  }
+
+  function isOnLeave(session, studentId) {
+    return !!session && (session.leaveStudentIds || []).indexOf(studentId) !== -1;
   }
 
   /** 各服務人員的護持（執勤）堂數 */
@@ -221,7 +230,8 @@
   }
 
   /**
-   * 每堂課的出席：{ 課次 id: { students, absentStudents, studentTotal, staff, absentStaff, staffTotal } }（都是 id 陣列）。
+   * 每堂課的出席：{ 課次 id: { students, lateStudents, leaveStudents, absentStudents, studentTotal, staff, absentStaff, staffTotal } }（都是 id 陣列）。
+   * lateStudents 是 students 中遲到的人；請假的人列在 leaveStudents，不算在 absentStudents，但仍算在應到人數。
    * 每堂課各自計算當天的應到人數：
    *   學員 = 上課那天在這個班的學員（依入班紀錄，回收區的從刪除那天起不算）；
    *   服務人員 = 上課那天已開始服務、還沒刪除，且支援這個班或跨班支援的服務人員。
@@ -233,13 +243,20 @@
     Object.keys(totals).forEach(function (id) {
       totals[id].sessionIds.forEach(function (sid) { (present[sid] = present[sid] || []).push(id); });
     });
+    const late = {};
+    const reversed = reversedIds(state);
+    state.logs.forEach(function (l) {
+      if (l.type === 'checkin' && l.late && !reversed.has(l.id)) (late[l.sessionId] = late[l.sessionId] || []).push(l.studentId);
+    });
     const out = {};
     state.sessions.forEach(function (s) {
       const students = present[s.id] || [];
       const roster = state.students
         .filter(function (x) { return enrolledOn(x, s.classId, s.date); })
         .map(function (x) { return x.id; });
-      const absentStudents = roster.filter(function (id) { return students.indexOf(id) === -1; });
+      const missing = roster.filter(function (id) { return students.indexOf(id) === -1; });
+      const leaveStudents = missing.filter(function (id) { return isOnLeave(s, id); });
+      const absentStudents = missing.filter(function (id) { return !isOnLeave(s, id); });
       const staff = (s.dutyStaffIds || []).filter(function (id) { return state.staff.some(function (p) { return p.id === id; }); });
       const staffRoster = state.staff.filter(function (p) {
         if (p.deletedAt && p.deletedAt.slice(0, 10) <= s.date) return false;
@@ -249,11 +266,105 @@
       }).map(function (p) { return p.id; });
       const absentStaff = staffRoster.filter(function (id) { return staff.indexOf(id) === -1; });
       out[s.id] = {
-        students: students, absentStudents: absentStudents, studentTotal: students.length + absentStudents.length,
+        students: students,
+        lateStudents: (late[s.id] || []).filter(function (id) { return students.indexOf(id) !== -1; }),
+        leaveStudents: leaveStudents,
+        absentStudents: absentStudents,
+        studentTotal: students.length + missing.length,
         staff: staff, absentStaff: absentStaff, staffTotal: staff.length + absentStaff.length
       };
     });
     return out;
+  }
+
+  /**
+   * 每位學員到 day 為止的出席歷程（舊到新）：{ 學員 id: [{ date, status }] }，status 為 present／leave／absent。
+   * 只算真的有上課的課次（至少一人報到，避免預先排好或停課的課次被算成缺席）、當天在班上的學員；
+   * day 當天還沒報到的先不算缺席（可能只是還沒點到）。
+   */
+  function attendanceHistory(state, day) {
+    const totals = computeTotals(state);
+    const present = {};
+    const held = new Set();
+    state.students.forEach(function (s) {
+      present[s.id] = new Set(totals[s.id].sessionIds);
+      totals[s.id].sessionIds.forEach(function (id) { held.add(id); });
+    });
+    const sessions = active(state.sessions)
+      .filter(function (x) { return x.date <= day && held.has(x.id); })
+      .sort(function (a, b) { return a.date.localeCompare(b.date) || (a.start || '').localeCompare(b.start || ''); });
+    const out = {};
+    state.students.forEach(function (s) {
+      const list = [];
+      sessions.forEach(function (x) {
+        if (present[s.id].has(x.id)) list.push({ date: x.date, status: 'present' });
+        else if (!enrolledOn(s, x.classId, x.date)) return;
+        else if (isOnLeave(x, s.id)) list.push({ date: x.date, status: 'leave' });
+        else if (x.date < day) list.push({ date: x.date, status: 'absent' });
+      });
+      out[s.id] = list;
+    });
+    return out;
+  }
+
+  /**
+   * 連續出席堂數：{ 學員 id: { current, best } }。遲到算出席；請假不加也不中斷；缺席中斷。
+   * 訪客的資料看不到請假紀錄，由後台先算好放在 student.streak（見 AttendAuth.viewFor）。
+   */
+  function computeStreaks(state, day) {
+    const history = attendanceHistory(state, day);
+    const out = {};
+    state.students.forEach(function (s) {
+      if (s.streak) { out[s.id] = s.streak; return; }
+      let current = 0;
+      let best = 0;
+      history[s.id].forEach(function (h) {
+        if (h.status === 'present') current++;
+        else if (h.status === 'absent') current = 0;
+        best = Math.max(best, current);
+      });
+      out[s.id] = { current: current, best: best };
+    });
+    return out;
+  }
+
+  /** 連續出席徽章：依最長連續堂數，拿到後不會因為缺席而收回（跨年度結算後重新累積） */
+  const STREAK_BADGES = [
+    { min: 20, name: '圓滿' },
+    { min: 10, name: '不懈' },
+    { min: 5, name: '精進' },
+    { min: 3, name: '恆心' }
+  ];
+  function streakBadge(best) {
+    return STREAK_BADGES.find(function (b) { return best >= b.min; }) || null;
+  }
+
+  // 列入關懷名單的條件：最近連續沒來的課當中，沒請假的達 2 堂，或連同請假共 3 堂
+  const CARE_ABSENT = 2;
+  const CARE_MISSED = 3;
+
+  /**
+   * 某班的缺席關懷名單：[{ studentId, absent, leave, lastDate }]，沒來最多堂的排前面。
+   * lastDate 是最後一次出席的日期（還沒來過為空字串）。
+   */
+  function computeCareList(state, classId, day) {
+    const history = attendanceHistory(state, day);
+    const list = [];
+    active(state.students).forEach(function (s) {
+      if (s.classId !== classId) return;
+      const h = history[s.id];
+      let absent = 0;
+      let leave = 0;
+      let i = h.length - 1;
+      for (; i >= 0 && h[i].status !== 'present'; i--) {
+        if (h[i].status === 'leave') leave++;
+        else absent++;
+      }
+      if (absent >= CARE_ABSENT || absent + leave >= CARE_MISSED) {
+        list.push({ studentId: s.id, absent: absent, leave: leave, lastDate: i >= 0 ? h[i].date : '' });
+      }
+    });
+    return list.sort(function (a, b) { return (b.absent + b.leave) - (a.absent + a.leave) || b.absent - a.absent; });
   }
 
   /** 出席率文字：3 / 4 → '75%'；應到 0 人時為 '—' */
@@ -627,6 +738,29 @@
     return { sessionId: session.id, on: on };
   };
 
+  /**
+   * 學員請假：標記某人某堂課請假，on 為 false 時取消。可以事先標記（當天沒有課次會自動建立）。
+   * 已經報到的不能請假；請假後又來了，報到時自動取消請假。
+   */
+  OPS['session.leave'] = function (state, p, ctx) {
+    const student = mustFind(state.students, p.studentId, '學員');
+    const session = sessionOf(state, p, student.classId, ctx, true);
+    if (!session) fail('INVALID_INPUT', '請指定課次或上課日期');
+    const on = p.on !== false;
+    if (on && isCheckedIn(state, student.id, session.id)) {
+      fail('ALREADY_CHECKED_IN', `${student.name} 在 ${session.date} 已經報到，不能標記請假`);
+    }
+    setLeave(session, student.id, on);
+    touch(session, ctx);
+    return { sessionId: session.id, on: on };
+  };
+
+  function setLeave(session, studentId, on) {
+    const ids = (session.leaveStudentIds || []).filter(function (id) { return id !== studentId; });
+    if (on) ids.push(studentId);
+    session.leaveStudentIds = ids;
+  }
+
   /** 依常態時間產生一段期間的課次（已有課次的日期略過） */
   OPS['session.generate'] = function (state, p, ctx) {
     const cls = mustFind(state.classes, p.classId, '班別');
@@ -925,6 +1059,7 @@
 
   // ----- 報到與加減分 -----
 
+  /** 報到。late 為 true 時記為遲到：算出席，但沒有「準時報到」的加分 */
   OPS['points.checkin'] = function (state, p, ctx) {
     const student = mustFind(state.students, p.studentId, '學員');
     const session = sessionOf(state, p, student.classId, ctx, true);
@@ -933,17 +1068,19 @@
       fail('ALREADY_CHECKED_IN', `${student.name} 在 ${session.date} 已經報到過了`);
     }
     const cls = mustFind(state.classes, student.classId, '班別');
-    const rule = cls.addRules.find(function (r) { return r.isCheckin; });
-    const log = pushLog(state, ctx, {
+    const late = p.late === true;
+    const rule = late ? null : cls.addRules.find(function (r) { return r.isCheckin; });
+    if (isOnLeave(session, student.id)) setLeave(session, student.id, false);
+    const log = pushLog(state, ctx, Object.assign({
       type: 'checkin',
       classId: student.classId,
       studentId: student.id,
       sessionId: session.id,
       ruleId: rule ? rule.id : null,
-      reason: rule ? rule.label : '報到',
+      reason: late ? '遲到報到' : rule ? rule.label : '報到',
       honorDelta: rule ? rule.points : 0,
       balanceDelta: rule ? rule.points : 0
-    });
+    }, late ? { late: true } : {}));
     return { logId: log.id, points: log.honorDelta, sessionId: session.id };
   };
 
@@ -1195,6 +1332,12 @@
     joinDateOf: joinDateOf,
     rateText: rateText,
     isCheckedIn: isCheckedIn,
+    checkinLog: checkinLog,
+    isOnLeave: isOnLeave,
+    computeStreaks: computeStreaks,
+    STREAK_BADGES: STREAK_BADGES,
+    streakBadge: streakBadge,
+    computeCareList: computeCareList,
     findSession: findSession,
     slotMatches: slotMatches,
     scheduleSlotFor: scheduleSlotFor,

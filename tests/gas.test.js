@@ -292,6 +292,7 @@ test('報表工作表：每堂課的出席人數、出席率與名單；服務�
   ], null));
   ok(g.apiRebuildReports(owner));
   const rows = sheets['課次'].cells();
+  assert.deepEqual(rows[0].slice(12), ['遲到學員', '請假學員', '狀態']);
   assert.deepEqual(rows[0].slice(4, 12), ['學員出席', '學員出席率', '出席學員', '缺席學員', '服務人員出席', '服務人員出席率', '出席服務人員', '缺席服務人員']);
   assert.deepEqual(rows[1].slice(4, 12), ['3 / 4', '75%', '王小明、李小華、陳大同', '林小美', '1 / 2', '50%', '林輔導', '陳師姐']);
   const staffRows = sheets['服務人員'].cells();

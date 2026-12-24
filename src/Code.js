@@ -757,7 +757,7 @@ function rebuildReportSheets() {
   writeTable_('課次',
     ['上課日期', '班別', '時間', '課程主題',
       '學員出席', '學員出席率', '出席學員', '缺席學員',
-      '服務人員出席', '服務人員出席率', '出席服務人員', '缺席服務人員', '狀態'],
+      '服務人員出席', '服務人員出席率', '出席服務人員', '缺席服務人員', '遲到學員', '請假學員', '狀態'],
     state.sessions.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).map(function (s) {
       const a = attendance[s.id];
       return [
@@ -765,7 +765,8 @@ function rebuildReportSheets() {
         a.students.length + ' / ' + a.studentTotal, rate(a.students.length, a.studentTotal),
         names(a.students, students), names(a.absentStudents, students),
         a.staff.length + ' / ' + a.staffTotal, rate(a.staff.length, a.staffTotal),
-        names(a.staff, staffMap), names(a.absentStaff, staffMap), status(s)
+        names(a.staff, staffMap), names(a.absentStaff, staffMap),
+        names(a.lateStudents, students), names(a.leaveStudents, students), status(s)
       ];
     }));
 

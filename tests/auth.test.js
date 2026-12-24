@@ -93,7 +93,7 @@ test('訪客畫面：名字遮蔽、沒有備註與回收區、沒有操作者',
   t.run({ type: 'points.award', studentId: s2.id, points: 5, reason: 'x' }, staffA);
   t.run({ type: 'student.delete', id: s2.id }, owner);
   const view = Auth.viewFor(t.state, null);
-  assert.deepEqual(view.students, [{ id: t.studentId, classId: t.classId, teamId: view.students[0].teamId, name: '王○明' }]);
+  assert.deepEqual(view.students, [{ id: t.studentId, classId: t.classId, teamId: view.students[0].teamId, name: '王○明', streak: { current: 1, best: 1 } }]);
   assert.equal(view.logs.length, 1);
   assert.equal(JSON.stringify(view).includes('壇務甲'), false);
   assert.equal(JSON.stringify(view).includes('09xx'), false);

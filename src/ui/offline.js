@@ -17,7 +17,7 @@
   'use strict';
 
   /** 可以先在畫面上生效、離線時暫存的操作（不需要後台給新編號） */
-  const OPTIMISTIC = ['points.checkin', 'points.award', 'points.batch', 'points.redeem', 'session.duty'];
+  const OPTIMISTIC = ['points.checkin', 'points.award', 'points.batch', 'points.redeem', 'session.duty', 'session.leave'];
   const BATCH_MAX = 30; // 與後台 Code.js 相同
   const SEND_TIMEOUT_MS = 8000; // 等太久就改成離線暫存
   const CONFLICT_KEEP = 200;
@@ -34,7 +34,7 @@
    */
   const OFFLINE_ACTIONS = [
     'switch-class', 'switch-tab', 'team-filter', 'status-filter', 'toggle-sound', 'toggle-theme', 'toggle-mountain', 'refresh',
-    'open-login', 'logout', 'checkin', 'award-rule', 'award-custom', 'staff-duty', 'open-student', 'open-batch',
+    'open-login', 'logout', 'checkin', 'checkin-late', 'student-leave', 'open-care', 'copy-care', 'award-rule', 'award-custom', 'staff-duty', 'open-student', 'open-batch',
     'redeem-pick', 'redeem', 'manage-section', 'owner-section', 'export-roster', 'export-logs', 'export-staff',
     'download-template', 'flush-outbox', 'show-conflicts', 'clear-conflicts'
   ];
@@ -172,7 +172,7 @@
     const student = nameOf(state.students, op.studentId);
     switch (op.type) {
       case 'points.checkin':
-        return '報到：' + student + when;
+        return (op.late ? '遲到報到：' : '報到：') + student + when;
       case 'points.award': {
         if (op.ruleId) {
           const s = (state.students || []).find(function (x) { return x.id === op.studentId; });
@@ -189,6 +189,8 @@
         return (op.points > 0 ? '團體加分 ' : '團體扣分 ') + signed(op.points) + '「' + (op.reason || '') + '」：' + nameOf(state.classes, op.classId) + when;
       case 'points.redeem':
         return '兌換「' + nameOf(state.gifts, op.giftId) + '」：' + student + when;
+      case 'session.leave':
+        return (op.on === false ? '取消請假：' : '請假：') + student + when;
       case 'session.duty':
         return (op.on ? '服務人員到：' : '取消服務人員出席：') + nameOf(state.staff, op.staffId) + when;
       default:

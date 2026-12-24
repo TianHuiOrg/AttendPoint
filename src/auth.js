@@ -9,10 +9,10 @@
  * 純邏輯，不碰 GAS 服務；雜湊函式由呼叫端注入，方便在 Node 測試。
  */
 (function (root, factory) {
-  const api = factory();
+  const api = factory(root.AttendStore || (typeof require === 'function' ? require('./store.js') : null));
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AttendAuth = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Store) {
   'use strict';
 
   const ROLES = ['viewer', 'staff', 'owner'];
@@ -114,6 +114,7 @@
    * 壇務自己輸入的事由與擁有者的校正原因可能寫到學員全名或家庭狀況，改成通用說法。
    */
   function guestReason(log, logById) {
+    if (log.type === 'checkin' && log.late) return '報到';
     if (log.type === 'checkin' || log.type === 'redeem' || (log.type === 'points' && log.ruleId)) return log.reason;
     if (log.type === 'points') return log.honorDelta < 0 || log.balanceDelta < 0 ? '扣分' : '加分';
     if (log.type === 'adjust') return '校正';
@@ -126,24 +127,30 @@
 
   /**
    * 依角色回傳可以看的資料。
-   * 壇務、擁有者看完整資料；訪客看不到回收區、備註、操作者，學員名字遮蔽。
+   * 壇務、擁有者看完整資料；訪客看不到回收區、備註、操作者、請假與遲到，學員名字遮蔽。
+   * 連續出席要看請假紀錄才算得出來，所以先算好放在 student.streak。
    */
   function viewFor(state, user) {
     if (atLeast(user, 'staff')) return state;
     const live = function (list) { return list.filter(function (x) { return !x.deletedAt; }); };
     const studentIds = new Set(live(state.students).map(function (s) { return s.id; }));
+    const streaks = Store.computeStreaks(state, Store.localIso(new Date()).slice(0, 10));
     const logById = {};
     state.logs.forEach(function (l) { logById[l.id] = l; });
     return {
       schemaVersion: state.schemaVersion,
       meta: state.meta,
       classes: live(state.classes),
-      sessions: live(state.sessions),
+      sessions: live(state.sessions).map(function (s) {
+        const out = Object.assign({}, s);
+        delete out.leaveStudentIds;
+        return out;
+      }),
       staff: live(state.staff).map(function (p) {
         return { id: p.id, name: p.name, role: p.role, classIds: p.classIds };
       }),
       students: live(state.students).map(function (s) {
-        return { id: s.id, classId: s.classId, teamId: s.teamId, name: maskName(s.name) };
+        return { id: s.id, classId: s.classId, teamId: s.teamId, name: maskName(s.name), streak: streaks[s.id] };
       }),
       gifts: live(state.gifts),
       logs: state.logs
