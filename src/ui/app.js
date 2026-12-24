@@ -35,6 +35,7 @@
     key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
     sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
     book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
     award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'
   };
 
@@ -97,6 +98,22 @@
     return memo.totals;
   };
   App.studentTotals = function (id) { return App.totals()[id] || { honor: 0, balance: 0, sessionIds: [] }; };
+  // 連續出席與關懷名單要整理全部紀錄：資料沒變就用上次算好的
+  const streakMemo = { data: null, day: '', streaks: null };
+  App.streak = function (id) {
+    if (streakMemo.data !== App.s.data || streakMemo.day !== App.today()) {
+      streakMemo.data = App.s.data;
+      streakMemo.day = App.today();
+      streakMemo.streaks = AttendStore.computeStreaks(App.s.data, streakMemo.day);
+    }
+    return streakMemo.streaks[id] || { current: 0, best: 0 };
+  };
+  /** 連續出席徽章（未達 3 堂時不顯示） */
+  App.badgeChip = function (id) {
+    const best = App.streak(id).best;
+    const badge = AttendStore.streakBadge(best);
+    return badge ? App.html`<span class="chip chip-gift" data-badge title="最長連續出席 ${best} 堂">${App.ico('award')} ${badge.name}</span>` : '';
+  };
   App.classes = function () { return AttendStore.active(App.s.data.classes); };
   App.cls = function () {
     return App.classes().find(function (c) { return c.id === App.s.classId; }) || null;
@@ -219,7 +236,7 @@
   }
 
   App.needsNetworkText = function () {
-    return '📴 需要網路：' + (App.prefs.mountain ? '山上模式不連線（關閉山上模式後再試）' : '目前離線（按 ↻ 重新連線）') + '，離線時只能點名、加減分與兌換';
+    return '📴 需要網路：' + (App.prefs.mountain ? '山上模式不連線（關閉山上模式後再試）' : '目前離線（按 ↻ 重新連線）') + '，離線時只能點名、請假、加減分與兌換';
   };
 
   /** 後台有回應：離線狀態解除，開始上傳 */

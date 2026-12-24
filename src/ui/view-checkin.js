@@ -38,7 +38,8 @@
       if (App.s.teamFilter !== 'all' && cls.teams.length && s.teamId !== App.s.teamFilter) return false;
       if (App.s.statusFilter !== 'all') {
         const checked = !!session && AttendStore.isCheckedIn(App.s.data, s.id, session.id);
-        if ((App.s.statusFilter === 'in') !== checked) return false;
+        const status = checked ? 'in' : AttendStore.isOnLeave(session, s.id) ? 'leave' : 'out';
+        if (App.s.statusFilter !== status) return false;
       }
       return true;
     });
@@ -63,16 +64,24 @@
       </div>`;
   }
 
+  /** 遲到、請假按鈕（請假再按一次取消） */
+  function lateLeaveButtons(s, leave) {
+    return html`<button type="button" class="btn btn-soft" data-action="checkin-late" data-id="${s.id}">遲到</button>
+      <button type="button" class="btn btn-soft ${leave ? 'btn-leave' : ''}" data-action="student-leave" data-id="${s.id}" aria-pressed="${leave ? 'true' : 'false'}">請假</button>`;
+  }
+
   function studentCard(s, session) {
     const t = App.studentTotals(s.id);
-    const checked = !!session && AttendStore.isCheckedIn(App.s.data, s.id, session.id);
+    const log = session ? AttendStore.checkinLog(App.s.data, s.id, session.id) : null;
+    const checked = !!log;
+    const leave = !checked && AttendStore.isOnLeave(session, s.id);
     const rank = App.rank(t.honor);
     return html`
       <div class="card student-card ${checked ? 'checked' : ''}" data-search="${(s.name + ' ' + s.id + ' ' + App.teamName(s)).toLowerCase()}">
         <div class="spread">
           <div class="grow">
             <div class="name" data-action="open-student" data-id="${s.id}">${s.name}</div>
-            <div class="row"><span class="id">${s.id}</span>${App.teamName(s) ? html`<span class="chip chip-theme">${App.teamName(s)}</span>` : ''}</div>
+            <div class="row"><span class="id">${s.id}</span>${App.teamName(s) ? html`<span class="chip chip-theme">${App.teamName(s)}</span>` : ''}${App.badgeChip(s.id)}</div>
           </div>
           <span class="chip ${rank.cls}">${App.ico(rank.icon)} ${rank.title}</span>
         </div>
@@ -82,10 +91,10 @@
           <div><b class="num">${t.sessionIds.length}</b><span>出席堂數</span></div>
         </div>
         ${App.isStaff()
-          ? html`<div class="card-actions">
+          ? html`<div class="card-actions ${checked ? '' : 'four'}">
               ${checked
-                ? html`<button type="button" class="btn btn-soft btn-checked" disabled>${App.ico('checkSimple')} 已報到</button>`
-                : html`<button type="button" class="btn btn-ok" data-action="checkin" data-id="${s.id}">${App.ico('checkSimple')} 報到</button>`}
+                ? html`<button type="button" class="btn btn-soft btn-checked" disabled>${App.ico('checkSimple')} 已報到${log.late ? '（遲到）' : ''}</button>`
+                : html`<button type="button" class="btn btn-ok" data-action="checkin" data-id="${s.id}">${App.ico('checkSimple')} 報到</button>${lateLeaveButtons(s, leave)}`}
               <button type="button" class="btn btn-soft" data-action="open-student" data-id="${s.id}">${App.ico('plus')} 加減分</button>
             </div>`
           : checked ? html`<span class="chip chip-ok">${App.ico('checkSimple')} 本堂已報到</span>` : ''}
@@ -106,13 +115,15 @@
         ? App.s.data.logs.filter(function (l) { return l.sessionId === session.id; }).slice().reverse()
         : [];
       const present = session ? all.filter(function (s) { return AttendStore.isCheckedIn(App.s.data, s.id, session.id); }).length : 0;
+      const onLeave = session ? all.filter(function (s) { return AttendStore.isOnLeave(session, s.id); }).length : 0;
+      const care = App.isStaff() ? AttendStore.computeCareList(App.s.data, cls.id, App.today()).length : 0;
       const gained = sessionLogs.reduce(function (sum, l) { return sum + (l.honorDelta > 0 ? l.honorDelta : 0); }, 0);
       const totals = App.totals();
       const avg = all.length ? Math.round(all.reduce(function (sum, s) { return sum + totals[s.id].honor; }, 0) / all.length) : 0;
 
       return html`
         <div class="stats">
-          <div class="card stat"><div class="label">本堂出席</div><div class="value num">${present} / ${all.length}</div></div>
+          <div class="card stat"><div class="label">本堂出席${onLeave ? `（請假 ${onLeave}）` : ''}</div><div class="value num">${present} / ${all.length}</div></div>
           <div class="card stat"><div class="label">本堂加分</div><div class="value num">+${gained}</div></div>
           <div class="card stat"><div class="label">平均榮譽分</div><div class="value num">${avg}</div></div>
         </div>
@@ -124,7 +135,8 @@
             ${App.ico('search')}
             <input class="input" type="search" placeholder="搜尋姓名或學號" value="${App.s.search}" data-input="search" />
           </div>
-          ${App.isStaff() ? html`<button type="button" class="btn" data-action="open-batch">${App.ico('users')} ${cls.teams.length ? '小隊／全體' : '全體'}加減分</button>` : ''}
+          ${App.isStaff() ? html`<button type="button" class="btn" data-action="open-batch">${App.ico('users')} ${cls.teams.length ? '小隊／全體' : '全體'}加減分</button>
+          <button type="button" class="btn" data-action="open-care">${App.ico('heart')} 缺席關懷${care ? html` <span class="chip chip-warn num">${care}</span>` : ''}</button>` : ''}
         </div>
         <div class="toolbar">
           ${cls.teams.length ? html`<div class="pills">
@@ -134,7 +146,7 @@
             })}
           </div>` : ''}
           <div class="pills">
-            ${[['all', '全部'], ['in', '已報到'], ['out', '未報到']].map(function (p) {
+            ${[['all', '全部'], ['in', '已報到'], ['out', '未報到']].concat(App.isStaff() ? [['leave', '請假']] : []).map(function (p) {
               return html`<button type="button" class="pill ${App.s.statusFilter === p[0] ? 'active' : ''}" data-action="status-filter" data-id="${p[0]}">${p[1]}</button>`;
             })}
           </div>
@@ -177,6 +189,46 @@
     return p;
   }
 
+  /** 這次報到讓最長連續出席達到新的徽章門檻時恭喜 */
+  function celebrateBadge(s, before) {
+    const best = App.streak(s.id).best;
+    const badge = AttendStore.streakBadge(best);
+    if (badge && (!before || badge.min > before.min)) App.toast(`🏅 ${s.name} 連續出席 ${best} 堂，獲得「${badge.name}」徽章！`, 'gift');
+  }
+
+  // ---------- 缺席關懷名單 ----------
+
+  function careText(c) {
+    const parts = [];
+    if (c.absent) parts.push(`未請假 ${c.absent} 堂`);
+    if (c.leave) parts.push(`請假 ${c.leave} 堂`);
+    return `連續 ${c.absent + c.leave} 堂沒來（${parts.join('、')}），${c.lastDate ? '上次出席 ' + App.dateLabel(c.lastDate) : '還沒有出席紀錄'}`;
+  }
+
+  function openCare() {
+    const cls = App.cls();
+    App.modal({
+      title: '缺席關懷・' + cls.name,
+      render: function () {
+        const list = AttendStore.computeCareList(App.s.data, cls.id, App.today());
+        return html`
+          <p class="faint" style="margin:0">最近連續 2 堂沒來也沒請假，或連同請假共 3 堂的學員。來上課後會自動移除。</p>
+          <div class="card list" data-care>
+            ${list.length ? list.map(function (c) {
+              const s = App.studentById(c.studentId);
+              return html`<div class="list-item"><div class="grow">
+                <b>${s.name}</b> <span class="faint">${App.teamName(s)}</span>
+                <div class="faint">${careText(c)}</div>
+                ${s.note ? html`<div class="faint">📝 ${s.note}</div>` : ''}
+              </div></div>`;
+            }) : html`<div class="empty">目前沒有需要關懷的學員</div>`}
+          </div>
+          ${list.length ? html`<button type="button" class="btn btn-primary btn-block" data-action="copy-care">複製名單</button>
+            <p class="faint" style="margin:0">複製的內容有學員姓名，不含備註；請只貼到服務人員的群組。</p>` : ''}`;
+      }
+    });
+  }
+
   Object.assign(App.actions, {
     search: function (el) {
       App.s.search = el.value;
@@ -194,8 +246,34 @@
       const s = App.studentById(el.dataset.id);
       el.disabled = true;
       // 只送上課日期：當天還沒有課次時由同一個操作建立，畫面不必先等後端
+      const before = AttendStore.streakBadge(App.streak(s.id).best);
       const p = App.run({ type: 'points.checkin', studentId: s.id, date: App.s.date });
       afterAccepted(p, `🎉 ${s.name} 報到成功！`, 'ok');
+      if (p.accepted) celebrateBadge(s, before);
+    },
+    'checkin-late': function (el) {
+      const s = App.studentById(el.dataset.id);
+      el.disabled = true;
+      const before = AttendStore.streakBadge(App.streak(s.id).best);
+      const p = App.run({ type: 'points.checkin', studentId: s.id, date: App.s.date, late: true });
+      afterAccepted(p, `${s.name} 已報到（遲到）`, 'ok');
+      if (p.accepted) celebrateBadge(s, before);
+    },
+    'student-leave': function (el) {
+      const s = App.studentById(el.dataset.id);
+      const on = !AttendStore.isOnLeave(App.session(), s.id);
+      const p = App.run({ type: 'session.leave', studentId: s.id, date: App.s.date, on: on });
+      afterAccepted(p, on ? `📝 ${s.name} 請假` : `已取消 ${s.name} 的請假`, '');
+    },
+    'open-care': function () { openCare(); },
+    'copy-care': function () {
+      const cls = App.cls();
+      const list = AttendStore.computeCareList(App.s.data, cls.id, App.today());
+      App.copyText([`【${cls.name}】缺席關懷名單（${App.dateLabel(App.today())}）`].concat(list.map(function (c, i) {
+        return `${i + 1}. ${App.studentById(c.studentId).name}：${careText(c)}`;
+      })).join('\n')).then(function (ok) {
+        App.toast(ok ? '📋 已複製，可以貼到 LINE' : '⚠️ 這個瀏覽器不能自動複製，請長按名單文字複製', ok ? 'ok' : 'warn');
+      });
     },
     'award-rule': function (el) {
       const s = App.studentById(el.dataset.id);
@@ -250,7 +328,8 @@
         const rank = App.rank(t.honor);
         const session = App.session();
         const sameClass = App.s.classId === s.classId;
-        const checked = session && AttendStore.isCheckedIn(App.s.data, s.id, session.id);
+        const log = session ? AttendStore.checkinLog(App.s.data, s.id, session.id) : null;
+        const streak = App.streak(s.id);
         const reversed = reversedSet();
         const logs = App.s.data.logs.filter(function (l) { return l.studentId === s.id; }).slice().reverse();
         const classSessions = AttendStore.active(App.s.data.sessions)
@@ -259,7 +338,8 @@
           <div class="spread">
             <div>
               <h3 style="font-size:22px">${s.name}</h3>
-              <div class="row"><span class="faint">${s.id}</span><span class="chip chip-theme">${cls ? cls.name : ''}${App.teamName(s) ? '・' + App.teamName(s) : ''}</span><span class="chip ${rank.cls}">${rank.title}</span></div>
+              <div class="row"><span class="faint">${s.id}</span><span class="chip chip-theme">${cls ? cls.name : ''}${App.teamName(s) ? '・' + App.teamName(s) : ''}</span><span class="chip ${rank.cls}">${rank.title}</span>${App.badgeChip(s.id)}</div>
+              <div class="faint">連續出席 ${streak.current} 堂・最長 ${streak.best} 堂</div>
             </div>
           </div>
           <div class="stats" style="margin:0">
@@ -271,9 +351,10 @@
 
           ${App.isStaff() && cls && sameClass ? html`
             <div class="stack">
-              ${checked
-                ? html`<span class="chip chip-ok">✅ ${App.dateLabel(App.s.date)} 已報到</span>`
-                : html`<button type="button" class="btn btn-ok btn-block" data-action="checkin" data-id="${s.id}">⏰ ${App.dateLabel(App.s.date)} 報到</button>`}
+              ${log
+                ? html`<span class="chip chip-ok">✅ ${App.dateLabel(App.s.date)} 已報到${log.late ? '（遲到）' : ''}</span>`
+                : html`<button type="button" class="btn btn-ok btn-block" data-action="checkin" data-id="${s.id}">⏰ ${App.dateLabel(App.s.date)} 報到</button>
+                  <div class="card-actions">${lateLeaveButtons(s, AttendStore.isOnLeave(session, s.id))}</div>`}
               <div class="label faint">加分</div>
               <div class="rule-grid">
                 ${cls.addRules.filter(function (r) { return !r.isCheckin; }).map(function (r) {

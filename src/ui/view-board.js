@@ -47,7 +47,7 @@
                 <span class="rank-num rank-${lastRank}">${lastRank}</span>
                 <div class="grow">
                   <b class="board-name">${s.name}</b> <span class="faint">${App.teamName(s)}</span>
-                  <div><span class="chip ${rank.cls}">${App.ico(rank.icon)} ${rank.title}</span> <span class="faint">出席 ${t.sessionIds.length} 堂</span></div>
+                  <div><span class="chip ${rank.cls}">${App.ico(rank.icon)} ${rank.title}</span> ${App.badgeChip(s.id)} <span class="faint">出席 ${t.sessionIds.length} 堂</span></div>
                 </div>
                 <div class="num" style="text-align:right"><b class="board-score">${t.honor}</b><div class="faint">可用 ${t.balance}</div></div>
               </div>`;

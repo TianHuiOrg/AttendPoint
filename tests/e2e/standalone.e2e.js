@@ -288,6 +288,52 @@ test('單機版', { skip: SKIP }, async (t) => {
     assert.deepEqual(await texts(), ['乙', '丙', '甲×2']);
   });
 
+  await t.test('遲到、請假、連續出席徽章與缺席關懷名單', async () => {
+    // 直接建立另一個班與前三堂課的紀錄：小恆全到；小缺只來第一堂
+    await page.evaluate(async () => {
+      const cls = (await App.run({ type: 'class.create', name: '關懷測試班', idPrefix: 'Z', addRules: [{ label: '準時報到', points: 10, isCheckin: true }] })).result;
+      const day = (n) => AttendStore.addDays(App.today(), n);
+      const id = {};
+      for (const name of ['小恆', '小缺']) id[name] = (await App.run({ type: 'student.create', classId: cls.id, name, joinDate: day(-30) })).result.id;
+      for (const n of [-21, -14, -7]) await App.run({ type: 'points.checkin', studentId: id['小恆'], date: day(n), late: n === -14 });
+      await App.run({ type: 'points.checkin', studentId: id['小缺'], date: day(-21) });
+      App.s.classId = cls.id;
+      App.s.date = App.today();
+      App.s.tab = 'checkin';
+      App.s.teamFilter = 'all';
+      App.s.statusFilter = 'all';
+      App.s.search = '';
+      App.render();
+    });
+    await card(page, '小恆').locator('[data-badge]', { hasText: '恆心' }).waitFor();
+    assert.equal(await card(page, '小缺').locator('[data-badge]').count(), 0);
+    // 關懷名單
+    const care = page.locator('#view [data-action="open-care"]');
+    assert.match(await care.innerText(), /缺席關懷\s*1/);
+    await care.click();
+    const m = await dialog(page);
+    assert.match(await m.locator('[data-care]').innerText(), /小缺[\s\S]*連續 2 堂沒來（未請假 2 堂），上次出席/);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await m.locator('[data-action="copy-care"]').click();
+    await toast(page, '已複製');
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /【關懷測試班】缺席關懷名單[\s\S]*1\. 小缺：連續 2 堂沒來/);
+    await m.locator('[data-close]').first().click();
+    // 請假：篩選「請假」只剩這一位；接著遲到報到，自動取消請假、沒有加分，也離開關懷名單
+    await card(page, '小缺').locator('[data-action="student-leave"]').click();
+    await page.click('#view [data-action="status-filter"][data-id="leave"]');
+    assert.deepEqual(await page.locator('#studentGrid .name').allTextContents(), ['小缺']);
+    await page.click('#view [data-action="status-filter"][data-id="all"]');
+    await card(page, '小缺').locator('[data-action="checkin-late"]').click();
+    await card(page, '小缺').locator('button', { hasText: '已報到（遲到）' }).waitFor();
+    await idle(page);
+    assert.deepEqual(await cardPoints(page, '小缺'), { honor: 10, balance: 10, attend: 2 });
+    assert.doesNotMatch(await care.innerText(), /\d/);
+    // 達到新門檻時恭喜：小恆第 4 堂不會再恭喜
+    await card(page, '小恆').locator('[data-action="checkin"]').click();
+    await idle(page);
+    assert.equal(await page.locator('#toastRoot .toast', { hasText: '徽章' }).count(), 0);
+  });
+
   await t.test('沒有程式錯誤', () => {
     assert.deepEqual(page.errors, []);
   });

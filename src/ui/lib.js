@@ -275,6 +275,24 @@
     try { localStorage.setItem('attendpoint_prefs', JSON.stringify(App.prefs)); } catch (e) {}
   };
 
+  /** 複製文字，回傳 Promise<boolean>；單機版（file://）或舊瀏覽器沒有剪貼簿 API 時改用選取複製 */
+  App.copyText = function (text) {
+    function legacy() {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      el.remove();
+      return ok;
+    }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return Promise.resolve(legacy());
+    return navigator.clipboard.writeText(text).then(function () { return true; }, legacy);
+  };
+
   // ---------- CSV ----------
   App.parseCsv = function (text) {
     const rows = [];

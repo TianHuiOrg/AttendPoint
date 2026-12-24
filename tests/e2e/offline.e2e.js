@@ -104,19 +104,26 @@ test('雲端版離線操作', { skip: SKIP }, async (t) => {
     await page.click('#themeModeBtn');
   });
 
+  await t.test('離線請假：先存在手機，再按一次取消；恢復連線後上傳', async () => {
+    const leave = card(page, '李小華').locator('[data-action="student-leave"]');
+    await leave.click();
+    assert.equal(await leave.getAttribute('aria-pressed'), 'true');
+    await page.locator('#netBar', { hasText: '有 5 筆尚未上傳' }).waitFor();
+  });
+
   await t.test('離線重新整理：網頁、名冊、分數、已報到與未上傳操作都還在', async () => {
     await page.reload();
     await page.waitForFunction(() => window.App && App.s.backend && document.querySelector('#tabBar').children.length > 0);
-    await page.locator('#netBar', { hasText: '有 4 筆尚未上傳' }).waitFor();
+    await page.locator('#netBar', { hasText: '有 5 筆尚未上傳' }).waitFor();
     assert.deepEqual((await page.locator('#studentGrid .name').allTextContents()).sort(), ['李小華', '王小明', '陳大同']);
     await card(page, '王小明').locator('button', { hasText: '已報到' }).waitFor();
     assert.equal(await page.locator('#userBtn').innerText().then((s) => s.includes('模擬堂主')), true, '保持登入');
     const totals = await page.evaluate(() => App.studentTotals(App.s.data.students.find((x) => x.name === '王小明').id));
     assert.equal(totals.balance, 10 + 5 - 5);
     assert.equal(await page.locator('[data-staff-duty] [data-action="staff-duty"]', { hasText: '林輔導' }).getAttribute('aria-pressed'), 'true');
-    // 離線時再多做幾筆（共 35 筆，上傳時每 30 筆合併送出）
+    // 離線時再多做幾筆（共 36 筆，上傳時每 30 筆合併送出）
     for (let i = 1; i <= 31; i++) assert.equal(await award('陳大同', 1, '離線連續' + i), true);
-    await page.locator('#netBar', { hasText: '有 35 筆尚未上傳' }).waitFor();
+    await page.locator('#netBar', { hasText: '有 36 筆尚未上傳' }).waitFor();
   });
 
   await t.test('恢復連線：自動上傳，每 30 筆合併送出', async () => {
@@ -125,11 +132,12 @@ test('雲端版離線操作', { skip: SKIP }, async (t) => {
     await page.waitForFunction(() => App.pendingCount() === 0, null, { timeout: 15000 });
     await idle(page);
     const sent = (await calls()).filter((c) => c.name !== 'apiGetState');
-    assert.deepEqual(sent, [{ name: 'apiApplyBatch', n: 30 }, { name: 'apiApplyBatch', n: 5 }]);
+    assert.deepEqual(sent, [{ name: 'apiApplyBatch', n: 30 }, { name: 'apiApplyBatch', n: 6 }]);
     const s = await server();
     assert.ok(s.logs.includes('離線加分') && s.logs.includes('離線連續31'));
     assert.equal(s.logs.filter((r) => r.indexOf('離線連續') === 0).length, 31);
     assert.equal(s.duty, 1);
+    assert.equal(await page.evaluate(() => { const st = readState_(); return AttendStore.isOnLeave(st.sessions[0], st.students.find((x) => x.name === '李小華').id); }), true);
     assert.deepEqual(await outbox(), []);
     assert.equal(await netBar(), '');
     assert.equal(await page.evaluate(() => JSON.stringify(App.s.data) === JSON.stringify(readState_())), true);

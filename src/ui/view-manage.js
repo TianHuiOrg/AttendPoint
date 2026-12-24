@@ -291,6 +291,8 @@
         </summary>
         <div class="stack faint">
           <div>✅ 出席學員：${names(a.students, studentName)}</div>
+          ${a.lateStudents.length ? html`<div>⏰ 其中遲到：${names(a.lateStudents, studentName)}</div>` : ''}
+          ${a.leaveStudents.length ? html`<div>📝 請假學員：${names(a.leaveStudents, studentName)}</div>` : ''}
           <div>➖ 缺席學員：${names(a.absentStudents, studentName)}</div>
           <div>🙋 出席服務人員：${names(a.staff, staffName)}</div>
           <div>➖ 缺席服務人員：${names(a.absentStaff, staffName)}</div>
